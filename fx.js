@@ -17,8 +17,9 @@
      A ResizeObserver rebuilds the lens when the element changes size (the HUD does on every film). */
   const isChromium = !!(navigator.userAgentData && navigator.userAgentData.brands &&
     navigator.userAgentData.brands.some((b) => /Chromium/.test(b.brand)));
-  const noGlass = window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
-  const GLASS = ".nav, .hud, .skip-stills, .reel-more, .plight-close, .plight-nav, .viewer-close, .pin-pad button:not(.pin-del), .pin-boxes span, " +
+  // no lens when transparency is reduced or contrast is raised (style.css makes the glass solid then)
+  const noGlass = window.matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more)").matches;
+  const GLASS = ".nav, .hud, .skip-stills, .reel-more, .plight-close, .plight-nav, .viewer-close, .v-nav, .pin-pad button:not(.pin-del), .pin-boxes span, " +
     ".lm-card, .lm-go, .pool-btn:not(.primary), .file, .rv-controls, .rv-form, .rv-note, .rv-bigplay, .vload-box";
   let lensSvg = null, lensN = 0;
   function lensFor(el) {
@@ -292,7 +293,8 @@
       const el = e.target.closest && e.target.closest(".reel .clip, .subpages .clip");
       if (!el) { if (tilt) { const old = tilt.el; tilt = null; old.classList.remove("tilting"); kickDepth(); } return; }
       const r = el.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1;
+      // clamped: a captured scrub drag (scrub.js) keeps reporting the tile after the pointer has left it
+      const x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
       if (tilt && tilt.el !== el) tilt.el.classList.remove("tilting");
       tilt = { el, x, y };
       el.classList.add("tilting");
@@ -311,7 +313,7 @@
 
   /* ---------- reveals ---------- */
   const rvSel = ".subpages .clip, .still-card, .pool-head > :not(.logo-svg), .lm-group > .panel-label, .lm-card, .lm-go, .pool .vid, .pool .shot, .file, .pool-folder-title, .rv-note, " +
-    "#showGrid .shot, .show .panel-label, .show-title, .stills .panel-label, .concert-head, .concert .shot, .artists .panel-label, .artist, .about .panel-label, .panel-text, .contact .panel-label, .contact-email, .socials, .colophon, .subpages-wrap .panel-label";
+    "#showGrid .shot, .show .panel-label, .show-title, .stills .panel-label, .concert-head, .concert .shot, .artists .panel-label, .artist, .shows .panel-label, .show-row, .grade .panel-label, .gr-stage, .gr-thumbs, .covers .panel-label, .cv-note, .cover, .about .panel-label, .panel-text, .contact .panel-label, .contact-email, .socials, .colophon, .subpages-wrap .panel-label";
   const rvIO = new IntersectionObserver((ents) => {
     ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); rvIO.unobserve(en.target); } });
   }, { rootMargin: "0px 0px -8% 0px" });
