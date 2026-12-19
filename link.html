@@ -229,8 +229,39 @@
     try { if (Number(localStorage.getItem(KEY)) > Date.now()) { gate.hidden = true; document.body.classList.remove("pin-lock"); ready(); return; } } catch {}
 
     async function sha(s) {
+      // crypto.subtle only exists on https / localhost — a LAN preview (http://192.168…) has none, so hash in JS there
+      if (!(window.crypto && crypto.subtle)) return sha256js(new TextEncoder().encode(s));
       const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
       return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    }
+    function sha256js(bytes) {
+      const K = [], H = [];
+      for (let n = 2, c = 0; c < 64; n++) {
+        let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; }
+        if (!p) continue;
+        if (c < 8) H[c] = (Math.pow(n, 1 / 2) % 1) * 2 ** 32 | 0;
+        K[c++] = (Math.pow(n, 1 / 3) % 1) * 2 ** 32 | 0;
+      }
+      const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6, m = new Uint8Array(total);
+      m.set(bytes); m[len] = 0x80;
+      const dv = new DataView(m.buffer); dv.setUint32(total - 4, len * 8); dv.setUint32(total - 8, Math.floor(len / 2 ** 29));
+      const W = new Array(64), r = (x, k) => (x >>> k) | (x << (32 - k));
+      for (let o = 0; o < total; o += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+        for (let i = 16; i < 64; i++) {
+          const s0 = r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3), s1 = r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+          const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
     }
     function paint() {
       const v = inp.value;
