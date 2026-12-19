@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CN PROD — Screening</title>
+  <meta name="description" content="A film from CN PROD." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/png" href="favicon.png?v=1" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Oswald:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=177" />
+  <style>
+    /* A plain screening room: one YouTube film, in the site's frame. No notes — that's review.html. */
+    .watch .rv-stage { max-height: 78vh; width: min(100%, calc(78vh * var(--va, 1.7778))); }   /* a vertical film keeps its shape */
+    .watch .pool-title { margin-bottom: 6px; }
+    .watch .w-by { margin: 0 0 4px; }
+    .watch .w-actions { margin-top: clamp(22px, 4vh, 36px); justify-content: center; }
+    .watch .w-poster { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body class="show-page pool-page watch-page" id="top">
+  <header class="nav">
+    <a class="nav-mark" href="index.html">CN—PRD</a>
+    <nav class="nav-right">
+      <a href="index.html">Work</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </header>
+
+  <section class="pool watch">
+    <div class="pool-head">
+      <span class="logo-svg pool-logo" role="img" aria-label="CN PROD"></span>
+      <span class="panel-label">[ SCREENING ]</span>
+      <h1 class="show-title pool-title" id="wTitle" dir="auto">Loading…</h1>
+      <p class="pool-status w-by" id="wBy" dir="auto"></p>
+    </div>
+
+    <div class="rv-stage" id="wStage">
+      <div class="rv-media" id="wMedia"></div>
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+    </div>
+    <!-- fx.js lights the page from the video's own poster when this loads -->
+    <img class="w-poster" id="rvPoster" alt="" crossorigin="anonymous" />
+
+    <div class="pool-actions w-actions">
+      <a class="pool-btn ghost" id="wYt" href="#" target="_blank" rel="noopener" hidden><span>Open in YouTube</span><span class="ar">↗</span></a>
+    </div>
+  </section>
+
+  <script>
+  (function () {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const raw = (new URLSearchParams(location.search).get("v") || "").trim();
+    const m = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || raw.match(/^([\w-]{11})$/);
+    const id = m ? m[1] : "";
+    if (!id) {
+      $("wTitle").textContent = "No film in this link";
+      $("wBy").textContent = "Ask CN PROD for a fresh link.";
+      $("wStage").hidden = true;
+      return;
+    }
+    const watchUrl = "https://www.youtube.com/watch?v=" + id;
+    $("wYt").href = watchUrl; $("wYt").hidden = false;
+
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&modestbranding=1&playsinline=1&color=white";
+    f.title = "Film";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    $("wMedia").appendChild(f);
+
+    const poster = $("rvPoster");
+    poster.onerror = () => { if (!/hqdefault/.test(poster.src)) poster.src = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; };
+    poster.src = "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg";
+
+    fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(watchUrl))
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => {
+        $("wTitle").textContent = d.title || "Film";
+        $("wBy").textContent = d.author_name || "";
+        document.title = (d.title || "Film") + " — CN PROD";
+        if (d.width > 0 && d.height > 0) $("wStage").style.setProperty("--va", (d.width / d.height).toFixed(4));   // vertical Shorts stay vertical
+      })
+      .catch(() => { $("wTitle").textContent = "Film"; });
+  })();
+  </script>
+  <script src="fx.js?v=173"></script>
+</body>
+</html>

@@ -114,6 +114,30 @@
             </div>
           </div>
 
+          <!-- WATCH -->
+          <div class="lm-card">
+            <span class="lm-num">03</span>
+            <span class="lm-name">Watch</span>
+            <p>Just show them the film. Paste a <b>YouTube</b> link (Unlisted is fine) — the client gets it in a CN PROD player page, no notes, nothing else around it.</p>
+            <label class="lm-field">
+              <span class="lm-label">YouTube link</span>
+              <input class="lm-input" id="wIn" type="text" placeholder="https://youtu.be/…" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="lm-result" id="wResult" hidden>
+              <span class="lm-label">Send this to the client</span>
+              <div class="lm-out" id="wOut"></div>
+              <div class="pool-actions">
+                <button class="pool-btn" id="wCopy" type="button">
+                  <span class="ec tl"></span><span class="ec tr"></span><span class="ec bl"></span><span class="ec br"></span>
+                  <span id="wCopyLabel">Copy link</span>
+                </button>
+                <a class="pool-btn ghost" id="wOpen" href="#" target="_blank" rel="noopener"><span>Preview</span><span class="ar">↗</span></a>
+                <a class="pool-btn ghost" id="wWa" href="#" target="_blank" rel="noopener"><span>WhatsApp</span><span class="ar">↗</span></a>
+              </div>
+              <div class="pool-status" id="wCheck"></div>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -342,6 +366,24 @@
           const warn = /quicktime|x-matroska|mxf/.test(f.mimeType) || /\.(mov|mkv|mxf)$/i.test(f.name) ? " ⚠ .mov/.mkv may not play in browsers — export an H.264 .mp4 if it doesn't." : "";
           check.textContent = `✓ “${f.name}”${m && m.width ? ` — ${m.width}×${m.height}` : ""}${mb ? ` · ${mb} MB` : ""} · shared correctly.${warn}`; check.classList.add("ok");
         } catch (s) { check.textContent = (s === 404 || s === 403) ? NOT_SHARED : "⚠ Couldn't check the file right now. The link may still work."; }
+      },
+    });
+    /* 03 — watch: a YouTube film in a plain CN PROD player page */
+    wire({
+      in: "wIn", out: "wOut", res: "wResult", copy: "wCopy", copyLabel: "wCopyLabel", open: "wOpen", wa: "wWa", check: "wCheck",
+      parse: (raw) => { const m = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || raw.match(/^([\w-]{11})$/); return m ? m[1] : ""; },
+      build: (id) => DIR + "watch.html?v=" + id,
+      verify: async (id, check) => {
+        check.textContent = "Checking YouTube…";
+        try {
+          const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id));
+          if (!r.ok) throw r.status;
+          const d = await r.json();
+          check.textContent = `✓ “${d.title}” — plays. (Unlisted is fine; Private is not.)`; check.classList.add("ok");
+        } catch (s) {
+          if (s === 401 || s === 403 || s === 404) check.textContent = "⚠ YouTube can't show this video — it's Private, embedding is off, or the link is wrong.";
+          else { check.textContent = "✓ YouTube — make sure the video is Unlisted (not Private)."; check.classList.add("ok"); }
+        }
       },
     });
   })();

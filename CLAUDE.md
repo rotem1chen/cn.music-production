@@ -191,6 +191,11 @@ the Drive media endpoint (same one `review.html` uses) and drops it into an ifra
   `file://` — that was the original "the fonts are gone on my phone" bug.
 - Errors are named rather than generic: not shared, throttled (429), not an exported treatment, no id.
 
+## Watch (send a YouTube film) — `watch.html`
+**`watch.html?v=<YouTube id or link>`** — hidden, `noindex`. Made from `link.html` → "03 — Watch". One YouTube film
+in a CN PROD player page (nocookie embed, title + channel from oEmbed, page lit by the film's poster via fx.js `#rvPoster`,
+vertical Shorts keep their shape). No notes — for notes send a Cut review instead. Video must be Public/Unlisted with embedding allowed.
+
 ## Cut review (client notes on a timeline) — `review.html`
 **`review.html?v=<Drive video link / id, or YouTube link>`** — hidden, `noindex`. Made from `link.html` → "02 — Cut review".
 Files: `review.html`, `review.js`, styles under "Cut review" in `style.css`. **Zero backend**: notes live in the viewer's
