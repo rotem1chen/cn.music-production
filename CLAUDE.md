@@ -192,7 +192,7 @@ the Drive media endpoint (same one `review.html` uses) and drops it into an ifra
 - Errors are named rather than generic: not shared, throttled (429), not an exported treatment, no id.
 
 ## Watch (send a YouTube film) — `watch.html`
-**`watch.html?v=<YouTube id or link>`** — hidden, `noindex`. Made from `link.html` → "03 — Watch". One YouTube film
+**`watch.html?v=<YouTube id or link>`** — hidden, `noindex`. Made from `link.html` → **01 Delivery** when a YouTube link is pasted instead of a Drive folder (no separate card — the owner wants both boxes to take either kind of link). One YouTube film
 in a CN PROD player page (nocookie embed, title + channel from oEmbed, page lit by the film's poster via fx.js `#rvPoster`,
 vertical Shorts keep their shape). No notes — for notes send a Cut review instead. Video must be Public/Unlisted with embedding allowed.
 
