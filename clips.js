@@ -34,6 +34,7 @@ const SITE = {
 
 const CLIPS = [
   { url: "https://youtu.be/TWhYtpOwY1Y",                 title: "הכל יהיה כחול", artist: "סיד",              format: "DIGITAL", thumb: "thumbs/hakol-yihye-kachol.jpg?v=139" },
+  { url: "https://youtu.be/R-Bu1PeQ_L0",                 title: "wonderbar",   artist: "shae",             format: "DIGITAL", ratio: "4/3" },
   { url: "https://youtu.be/gItPFC-qhic",                 title: "דרעק",        artist: "ayubii",           format: "DIGITAL" },
   { url: "https://youtu.be/HeRs2D2EXSk",                 title: "פוקוס",       artist: "עדן מניוב, ירין",  format: "DIGITAL", thumb: "thumbs/fokus.jpg" },
   { url: "https://www.youtube.com/watch?v=p14Mww6wgkk",  title: "גברת קארמה",  artist: "סיד",              format: "DIGITAL", thumb: "thumbs/gveret-karma.jpg" },
