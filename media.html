@@ -12,6 +12,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Oswald:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=177" />
+  <style>
+    /* a CR3 tile while its preview is read out of the file */
+    .shot.raw-loading { background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,212,0,.10) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%; animation: rawShimmer 1.4s linear infinite; }
+    @keyframes rawShimmer { to { background-position: -150% 0; } }
+    @media (prefers-reduced-motion: reduce) { .shot.raw-loading { animation: none; } }
+  </style>
 </head>
 <body class="show-page pool-page" id="top">
   <!-- NAV -->
@@ -78,7 +84,8 @@
 
   <script src="media-config.js?v=94"></script>
   <script src="plight-fx.js?v=173"></script>
-  <script src="media.js?v=137"></script>
+  <script src="raw-preview.js?v=1"></script>
+  <script src="media.js?v=138"></script>
   <script src="fx.js?v=173"></script>
 </body>
 </html>

@@ -106,6 +106,11 @@ Files: `media.html`, `media.js`, `media-config.js` (holds the Drive API key), st
 
 - Videos → 16:9 tiles, click plays inside the page (Drive player). Photos → grid + lightbox (full-res via Drive).
   Other files → list. Subfolders (e.g. `EDITED / RAW / SOCIAL`) become their own blocks, one level deep.
+- **Canon .CR3 photos show a real preview** (`raw-preview.js`): Drive makes no thumbnail for CR3, so the page reads the
+  1620×1080 JPEG the camera stores near the start of the file (one ~640 KB Range request on the Drive media endpoint, a
+  second only if needed — not the 20–50 MB file), turns vertical shots upright (Orientation from the Canon CMT1 box), and keeps
+  it in Cache Storage `cn-raw-preview-v1`. Only when a tile nears the screen, 3 at a time. The ↓ still downloads the CR3 itself.
+  Cache Storage needs https/localhost — on a plain-http LAN preview the previews work but are re-read on each visit.
 - Every tile has a ↓ download; "Download all" zips the whole folder via Drive; "Open in Drive" is the fallback.
 - The folder (and everything in it) must be shared **Anyone with the link → Viewer**. The link is the only "password".
 

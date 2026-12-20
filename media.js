@@ -115,14 +115,25 @@
     s.appendChild(grid); parent.appendChild(s);
   }
 
+  /* RAW (.CR3): the preview inside the file (raw-preview.js), fetched only when the tile comes near the screen */
+  const isRaw = (f) => !!(window.cnIsRaw && window.cnIsRaw(f.name));
+  const rawPrev = (f) => window.cnRawPreview(streamUrl(f.id), f.id);
+  const rawSeen = new IntersectionObserver((ents) => ents.forEach((en) => {
+    if (!en.isIntersecting) return;
+    const t = en.target, { f, img } = t._raw; rawSeen.unobserve(t);
+    rawPrev(f).then((u) => { img.src = u; }, () => img.onerror()).finally(() => t.classList.remove("raw-loading"));
+  }), { rootMargin: "600px 0px" });
+
   function renderPhotos(files, parent) {
     const s = section("Photos", files.length);
     const grid = document.createElement("div"); grid.className = "concert-grid pool-grid";
     files.forEach((f) => {
       const idx = photos.push(f) - 1;
       const shot = document.createElement("div"); shot.className = "shot";
-      const img = document.createElement("img"); img.loading = "lazy"; img.alt = f.name; img.src = thumb(f.id, 800);
+      const img = document.createElement("img"); img.loading = "lazy"; img.alt = f.name;
       img.onerror = () => { img.remove(); shot.classList.add("no-thumb"); shot.insertAdjacentHTML("afterbegin", `<span class="shot-name"></span>`); shot.firstChild.textContent = f.name; };
+      if (isRaw(f)) { shot.classList.add("raw-loading"); rawSeen.observe(shot); shot._raw = { f, img }; }   // Drive has no thumbnail for a CR3 — read the camera's own preview
+      else img.src = thumb(f.id, 800);
       const n = document.createElement("span"); n.className = "sidx"; n.textContent = String(idx + 1).padStart(2, "0");
       shot.append(img, n, dlButton(f));
       photoEls[idx] = shot;
@@ -330,12 +341,15 @@
     if (!photos.length) return;
     pShot = ((pShot % photos.length) + photos.length) % photos.length;
     const f = photos[pShot];
-    plightImg.src = thumb(f.id, 2400);
+    if (isRaw(f)) {
+      plightImg.removeAttribute("src");
+      const at = pShot; rawPrev(f).then((u) => { if (pShot === at) plightImg.src = u; }, () => {});
+    } else plightImg.src = thumb(f.id, 2400);
     plightCaption.textContent = f.name;
     plightDl.href = dlUrl(f);
     plightCount.textContent = String(pShot + 1).padStart(2, "0") + " / " + String(photos.length).padStart(2, "0");
     /* warm the neighbours so arrows feel instant */
-    [pShot + 1, pShot - 1].forEach((i) => { const n = photos[((i % photos.length) + photos.length) % photos.length]; if (n) new Image().src = thumb(n.id, 2400); });
+    [pShot + 1, pShot - 1].forEach((i) => { const n = photos[((i % photos.length) + photos.length) % photos.length]; if (n) { if (isRaw(n)) rawPrev(n).catch(() => {}); else new Image().src = thumb(n.id, 2400); } });
   }
   const fx = PlightFX({
     root: plight, stage: document.getElementById("plightStage"), img: plightImg,
