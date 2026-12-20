@@ -201,6 +201,9 @@ the Drive media endpoint (same one `review.html` uses) and drops it into an ifra
 shape is detected from oEmbed and written as `ratio`) or a **concert** (Drive folder, artist, venue, month, place in
 STILLS, tap a thumbnail for the cover) without asking Claude. The page edits `clips.js` / `photos.js`, bumps their
 `?v` in the HTML, and commits to `main` through the GitHub API in ONE commit (git data API; retries if main moved).
+**Reorder films** (same section): drag by the ⠿ handle or ↑ ↓, a line marks the first 5; Save re-reads `clips.js`
+and moves whole entries matched by `url` (refuses if a film was added/removed meanwhile — reload). Drag listens on
+`window`, not pointer capture: moving the row in the DOM drops a capture and the pointerup with it.
 Concert photos are downloaded from Drive and resized in the browser (2000px q.8 + `thumb/` 760px q.66), folder
 `photos/<artist transliterated>-<yyyy-mm>/`. Auth: a fine-grained token (only this repo, Contents read/write) kept in
 that browser's localStorage (`cn-gh-token`). Then it polls the live file and says "Live ✓".

@@ -23,10 +23,11 @@
     .as-row .lm-input { flex: 1; padding: 13px 14px; font-size: 13px; }
     .as-link { background: none; border: 0; padding: 0; color: rgba(244,244,242,.55); font: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; text-decoration: underline; cursor: pointer; }
     #addSite .lm-field { margin-top: 12px; }
-    #addSite select.lm-input { appearance: none; -webkit-appearance: none; cursor: pointer;
+    #addSite select.lm-input { font-family: "Heebo", system-ui, sans-serif; font-size: 14px; letter-spacing: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
       background-image: linear-gradient(45deg, transparent 50%, #ffd400 50%), linear-gradient(135deg, #ffd400 50%, transparent 50%);
       background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
     #addSite input[type=month].lm-input { color-scheme: dark; }
+    #addSite input[dir=auto].lm-input { font-family: "Heebo", system-ui, sans-serif; font-size: 14px; letter-spacing: 0; }   /* names are often Hebrew — the mono font has none */
     .as-status { margin-top: 8px; font-size: 11px; line-height: 1.7; min-height: 0; }
     .as-status:empty { display: none; }
     .as-status.ok { color: var(--accent); }
@@ -40,6 +41,26 @@
     .as-thumb.on { border: 2px solid var(--accent); }
     .as-thumb.on img { opacity: 1; }
     .as-thumb.on::after { content: "COVER"; position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); color: #000; font-size: 8px; letter-spacing: .14em; text-align: center; padding: 2px 0; }
+    .as-order { margin-top: 14px; }
+    .as-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+    .as-empty { color: var(--muted); font-size: 12px; padding: 10px 0; }
+    .as-item { display: grid; grid-template-columns: 30px 28px 96px 1fr auto; align-items: center; gap: 12px; padding: 6px 8px;
+      border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); touch-action: pan-y; }
+    .as-item.drag { position: relative; z-index: 2; border-color: var(--accent); background: rgba(255,212,0,.08); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+    .as-item.moved .as-idx { color: var(--accent); }
+    .as-grip { cursor: grab; touch-action: none; color: rgba(244,244,242,.5); font-size: 18px; line-height: 1; padding: 10px 0; text-align: center; user-select: none; }
+    .as-item.drag .as-grip { cursor: grabbing; color: var(--accent); }
+    .as-idx { font-size: 11px; letter-spacing: .1em; color: rgba(244,244,242,.55); text-align: right; }
+    .as-cov { width: 96px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: #111; display: block; }
+    .as-t { min-width: 0; font: 400 14px/1.3 "Heebo", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .as-t small { display: block; color: rgba(244,244,242,.55); font-size: 12px; }
+    .as-mv { display: flex; gap: 4px; }
+    .as-mv button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; font-size: 13px; }
+    .as-mv button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .as-mv button:disabled { opacity: .25; cursor: default; }
+    .as-fold { list-style: none; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+    .as-fold::before, .as-fold::after { content: ""; flex: 1; height: 1px; background: rgba(255,212,0,.35); }
+    @media (max-width: 560px) { .as-item { grid-template-columns: 26px 22px 64px 1fr; } .as-cov { width: 64px; } .as-mv { grid-column: 1 / -1; justify-content: flex-end; } }
   </style>
 </head>
 <body class="show-page pool-page" id="top">
@@ -205,6 +226,19 @@
             <div class="pool-actions"><button class="pool-btn primary" id="acPub" type="button" disabled><span>Add concert to site</span></button></div>
             <div class="pool-status as-status" id="acOut" hidden></div>
           </div>
+        </div>
+
+        <!-- REORDER -->
+        <div class="lm-card as-order">
+          <span class="lm-num">⇅ ORDER</span>
+          <span class="lm-name">Reorder films</span>
+          <p>Drag a film by its handle (or use ↑ ↓) to change the reel's order. The first five are what visitors see before “Keep pulling”.</p>
+          <ol class="as-list" id="aoList"><li class="as-empty">Loading the films…</li></ol>
+          <div class="pool-actions">
+            <button class="pool-btn primary" id="aoSave" type="button" disabled><span>Save order</span></button>
+            <button class="pool-btn ghost" id="aoReset" type="button" disabled><span>Undo changes</span></button>
+          </div>
+          <div class="pool-status as-status" id="aoOut" hidden></div>
         </div>
       </div>
 
@@ -376,7 +410,7 @@
   </script>
   <script src="fx.js?v=173"></script>
   <script src="media-config.js?v=94"></script>
-  <script src="site-add.js?v=1" defer></script>
+  <script src="site-add.js?v=3" defer></script>
   <script>
   (function () {
     "use strict";

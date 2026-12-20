@@ -109,7 +109,7 @@
   function fillSelect(sel, items, label) {
     const keep = sel.value;
     sel.innerHTML = "";
-    items.forEach((it, i) => sel.add(new Option(`${i + 1} — before ${label(it)}`, String(i))));
+    items.forEach((it, i) => sel.add(new Option(`${i + 1} — before \u2068${label(it)}\u2069`, String(i))));   // isolate Hebrew so it reads right inside the English
     sel.add(new Option(`${items.length + 1} — last`, String(items.length)));
     sel.value = keep && +keep <= items.length ? keep : "0";
   }
@@ -121,19 +121,20 @@
       clips = evalConfig(head ? await readFile("clips.js", head) : await live("clips.js"), "CLIPS");
       concerts = evalConfig(head ? await readFile("photos.js", head) : await live("photos.js"), "CONCERTS");
     } catch { /* lists stay as they were */ }
-    fillSelect($("afPos"), clips, (c) => `“${c.title}”${c.artist ? " · " + c.artist : ""}`);
+    fillSelect($("afPos"), clips, (c) => `${c.title}${c.artist ? " · " + c.artist : ""}`);
     fillSelect($("acPos"), concerts, (c) => `${c.artist} · ${c.date}`);
+    if (!orderDirty()) { order = clips.slice(); original = clips.slice(); renderOrder(); }
   }
 
   /* ---------------- shared bits ---------------- */
-  const busy = { film: false, concert: false };
+  const busy = { film: false, concert: false, order: false };
   function say(el, text, kind) { el.textContent = text; el.classList.toggle("ok", kind === "ok"); el.classList.toggle("bad", kind === "bad"); }
   // after a commit: wait until the live site serves it, then say so
   function watchLive(file, needle, el, done) {
     const t0 = Date.now();
     (function poll() {
       fetch(`${file}?live=${Date.now()}`, { cache: "no-store" }).then((r) => r.text()).then((t) => {
-        if (t.includes(needle)) return done();
+        if (typeof needle === "function" ? needle(t) : t.includes(needle)) return done();
         if (Date.now() - t0 < 6 * 60e3) setTimeout(poll, 8000); else say(el, "Committed ✓ — GitHub Pages is slow today; it'll appear within a few minutes.", "ok");
       }).catch(() => setTimeout(poll, 8000));
     })();
@@ -300,6 +301,92 @@
     busy.concert = false; refreshButtons();
   });
 
+  /* ================= REORDER ================= */
+  // The commit re-reads clips.js and moves whole entries (matched by url), so a film added
+  // meanwhile is never lost: the save is refused and the page asks for a reload instead.
+  const aoList = $("aoList"), aoOut = $("aoOut");
+  let order = [], original = [];
+  const ytIdOf = (u) => ((u || "").match(YT_RE) || [])[1] || "";
+  function orderDirty() { return order.length !== original.length || order.some((c, i) => c !== original[i]); }
+  function renderOrder() {
+    aoList.innerHTML = "";
+    if (!order.length) { aoList.innerHTML = '<li class="as-empty">No films found.</li>'; refreshButtons(); return; }
+    order.forEach((c, i) => {
+      if (i === 5) { const f = document.createElement("li"); f.className = "as-fold"; f.textContent = "↑ first screen · after “Keep pulling” ↓"; aoList.appendChild(f); }
+      const li = document.createElement("li"); li.className = "as-item" + (c !== original[i] ? " moved" : ""); li._c = c;
+      li.innerHTML = '<span class="as-grip" title="Drag">⠿</span><span class="as-idx"></span><img class="as-cov" alt="" loading="lazy"><span class="as-t" dir="auto"><b></b><small></small></span>' +
+        '<span class="as-mv"><button type="button">↑</button><button type="button">↓</button></span>';
+      li.querySelector(".as-idx").textContent = String(i + 1).padStart(2, "0");
+      const id = ytIdOf(c.url); li.querySelector("img").src = c.thumb || (id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "");
+      li.querySelector("b").textContent = c.title || "(untitled)"; li.querySelector("small").textContent = c.artist || "";
+      const [up, dn] = li.querySelectorAll(".as-mv button");
+      up.setAttribute("aria-label", `Move “${c.title}” up`); dn.setAttribute("aria-label", `Move “${c.title}” down`);
+      up.disabled = i === 0; dn.disabled = i === order.length - 1;
+      up.onclick = () => move(i, i - 1, 0); dn.onclick = () => move(i, i + 1, 1);
+      li.querySelector(".as-grip").addEventListener("pointerdown", (e) => drag(e, li));
+      aoList.appendChild(li);
+    });
+    refreshButtons();
+  }
+  function move(i, j, which) {
+    const [c] = order.splice(i, 1); order.splice(j, 0, c); renderOrder();
+    const btn = aoList.querySelectorAll(".as-item")[j].querySelectorAll(".as-mv button")[which];
+    (btn.disabled ? btn.parentNode.querySelector("button:not(:disabled)") : btn).focus();
+  }
+  function drag(e, li) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    // listen on window, not with pointer capture: moving the row in the DOM drops a capture (and with it the pointerup)
+    const pid = e.pointerId;
+    const grab = e.clientY - li.getBoundingClientRect().top;
+    li.classList.add("drag");
+    const follow = (y) => { li.style.transform = "none"; li.style.transform = `translateY(${y - grab - li.getBoundingClientRect().top}px)`; };
+    const onMove = (ev) => {
+      if (ev.pointerId !== pid) return;
+      const y = ev.clientY, others = [...aoList.querySelectorAll(".as-item")].filter((x) => x !== li);
+      const before = others.find((o) => { const r = o.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
+      if (before ? li.nextElementSibling !== before : aoList.lastElementChild !== li) aoList.insertBefore(li, before);
+      follow(y);
+      if (y < 70) scrollBy({ top: -14, behavior: "instant" }); else if (y > innerHeight - 70) scrollBy({ top: 14, behavior: "instant" });   // phones: drag past the screen edge
+    };
+    const onUp = (ev) => {
+      if (ev.pointerId !== pid) return;
+      removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp);
+      order = [...aoList.querySelectorAll(".as-item")].map((x) => x._c);
+      renderOrder();
+    };
+    addEventListener("pointermove", onMove); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp);
+  }
+  function reorder(src, want) {
+    const { list } = entries(src, "CLIPS");
+    const parts = list.map((e) => { const text = src.slice(e.start, e.end); return { text, url: new Function(`return (${text})`)().url }; });
+    if (parts.length !== want.length || want.some((u) => !parts.some((p) => p.url === u))) throw new Error("the film list changed since this page loaded — reload and try again");
+    const sep = list.length > 1 ? src.slice(list[0].end, list[1].start) : "";
+    return src.slice(0, list[0].start) + want.map((u) => parts.find((p) => p.url === u).text).join(sep) + src.slice(list[list.length - 1].end);
+  }
+  $("aoReset").addEventListener("click", () => { order = original.slice(); renderOrder(); });
+  $("aoSave").addEventListener("click", async () => {
+    if (!orderDirty() || busy.order) return;
+    const want = order.map((c) => c.url);
+    busy.order = true; refreshButtons(); aoOut.hidden = false; say(aoOut, "Publishing…");
+    try {
+      await commit(`Reorder films: ${order.slice(0, 5).map((c) => c.title).join(", ")}… (from Link Maker)`, async (read) => {
+        const out = { "clips.js": reorder(await read("clips.js"), want) };
+        for (const page of ["index.html", "review.html"]) {
+          const h = await read(page).catch(() => null);
+          if (h && /clips\.js\?v=\d+/.test(h)) out[page] = bump(h, "clips.js");
+        }
+        return out;
+      });
+      original = order.slice(); renderOrder();
+      say(aoOut, "Committed ✓ — waiting for the live site…", "ok");
+      const ids = want.map(ytIdOf);
+      watchLive("clips.js", (t) => ids.every((id, k) => !k || t.indexOf(ids[k - 1]) < t.indexOf(id)), aoOut,
+        () => say(aoOut, `Live ✓ — the reel now opens with “${order[0].title}”.`, "ok"));
+    } catch (e) { say(aoOut, `⚠ Not saved — ${e.detail || e.message}. Nothing on the site changed.`, "bad"); }
+    busy.order = false; refreshButtons();
+  });
+
   /* ---------------- buttons ---------------- */
   function refreshButtons() {
     const on = !!token() && ghBox.classList.contains("ok");
@@ -307,9 +394,11 @@
     $("acPub").disabled = !on || !folder || busy.concert || !$("acArtist").value.trim() || !$("acDate").value;
     $("afPub").querySelector("span").textContent = busy.film ? "Publishing…" : "Add film to site";
     $("acPub").querySelector("span").textContent = busy.concert ? "Publishing…" : "Add concert to site";
+    $("aoSave").disabled = !on || busy.order || !orderDirty(); $("aoReset").disabled = busy.order || !orderDirty();
+    $("aoSave").querySelector("span").textContent = busy.order ? "Publishing…" : "Save order";
   }
   ["afTitle", "afArtist", "acArtist", "acVenue", "acDate"].forEach((id) => $(id).addEventListener("input", refreshButtons));
   const d = new Date(); $("acDate").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  window.addEventListener("beforeunload", (e) => { if (busy.film || busy.concert) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (busy.film || busy.concert || busy.order || orderDirty()) { e.preventDefault(); e.returnValue = ""; } });
   loadLists(); checkToken();
 })();
