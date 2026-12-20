@@ -173,3 +173,11 @@ ${body}
 };
 `);
 console.log(`wrote storyboards.js (${Object.keys(out).length} films)`);
+
+// Bump storyboards.js?v=N on every page that loads it, so browsers fetch the new frame list
+// (forgetting this left new films without grid photos for anyone who had the old copy cached).
+for (const page of readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
+  const p = join(ROOT, page), html = readFileSync(p, "utf8");
+  const next = html.replace(/storyboards\.js\?v=(\d+)/g, (_, n) => `storyboards.js?v=${+n + 1}`);
+  if (next !== html) { writeFileSync(p, next); console.log(`bumped storyboards.js ?v in ${page}`); }
+}
