@@ -191,6 +191,22 @@ the Drive media endpoint (same one `review.html` uses) and drops it into an ifra
   `file://` — that was the original "the fonts are gone on my phone" bug.
 - Errors are named rather than generic: not shared, throttled (429), not an exported treatment, no id.
 
+## Add to site (publish from the Link Maker) — `site-add.js`
+`link.html` → **[ ADD TO SITE ]**: the owner adds a **film** (YouTube link, name, artist, place in the reel; a non-16:9
+shape is detected from oEmbed and written as `ratio`) or a **concert** (Drive folder, artist, venue, month, place in
+STILLS, tap a thumbnail for the cover) without asking Claude. The page edits `clips.js` / `photos.js`, bumps their
+`?v` in the HTML, and commits to `main` through the GitHub API in ONE commit (git data API; retries if main moved).
+Concert photos are downloaded from Drive and resized in the browser (2000px q.8 + `thumb/` 760px q.66), folder
+`photos/<artist transliterated>-<yyyy-mm>/`. Auth: a fine-grained token (only this repo, Contents read/write) kept in
+that browser's localStorage (`cn-gh-token`). Then it polls the live file and says "Live ✓".
+**Grid photos / scrub frames** for a new film come from the **Mac job**: `tools/frames-watch.sh`, installed by
+`zsh tools/frames-install.sh` as launchd agent `com.cnprod.frames` (every 5 min; `--remove` to uninstall). It runs in
+its own clone `~/.cn-frames/repo`, does one `git ls-remote` and stops unless main changed AND a film lacks frames; then
+runs `tools/storyboards.mjs` and pushes as "CN frames (Mac)". Films YouTube refuses are retried once a day
+(`~/.cn-frames/failed.txt`). Log: `~/.cn-frames/log.txt`. `storyboards.mjs` now bumps `storyboards.js?v` itself
+whenever the frame list changes (forgetting that is why new films first showed an empty grid).
+Because of this, **main can get commits from the site itself** — `git pull` before working.
+
 ## Watch (send a YouTube film) — `watch.html`
 **`watch.html?v=<YouTube id or link>`** — hidden, `noindex`. Made from `link.html` → **01 Delivery** when a YouTube link is pasted instead of a Drive folder (no separate card — the owner wants both boxes to take either kind of link). One YouTube film
 in a CN PROD player page (nocookie embed, title + channel from oEmbed, page lit by the film's poster via fx.js `#rvPoster`,

@@ -11,6 +11,36 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Oswald:wght@400;500;600;700&family=Heebo:wght@300;400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=177" />
+  <style>
+    /* ADD TO SITE */
+    .lm-card.as-gh { margin: 0 0 14px; }
+    .as-gh.ok { border-color: rgba(255,212,0,.35); }
+    .as-gh .lm-label { margin-bottom: 6px; }
+    .as-gh.ok #asGhState { color: var(--accent); }
+    .as-help { font: 300 13px/1.6 "Heebo", system-ui, sans-serif; color: rgba(244,244,242,.7); margin: 8px 0 12px; max-width: 70ch; }
+    .as-help a { color: var(--accent); }
+    .as-row { display: flex; gap: 10px; align-items: stretch; }
+    .as-row .lm-input { flex: 1; padding: 13px 14px; font-size: 13px; }
+    .as-link { background: none; border: 0; padding: 0; color: rgba(244,244,242,.55); font: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; text-decoration: underline; cursor: pointer; }
+    #addSite .lm-field { margin-top: 12px; }
+    #addSite select.lm-input { appearance: none; -webkit-appearance: none; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, #ffd400 50%), linear-gradient(135deg, #ffd400 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+    #addSite input[type=month].lm-input { color-scheme: dark; }
+    .as-status { margin-top: 8px; font-size: 11px; line-height: 1.7; min-height: 0; }
+    .as-status:empty { display: none; }
+    .as-status.ok { color: var(--accent); }
+    .as-status.bad { color: #ff8a65; }
+    #addSite .pool-actions { margin-top: 18px; }
+    #addSite .pool-btn[disabled] { opacity: .4; pointer-events: none; }
+    .as-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-top: 10px; max-height: 260px; overflow: auto; }
+    .as-thumbs:empty { display: none; }
+    .as-thumb { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid var(--line); background: #111; cursor: pointer; overflow: hidden; }
+    .as-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .75; }
+    .as-thumb.on { border: 2px solid var(--accent); }
+    .as-thumb.on img { opacity: 1; }
+    .as-thumb.on::after { content: "COVER"; position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); color: #000; font-size: 8px; letter-spacing: .14em; text-align: center; padding: 2px 0; }
+  </style>
 </head>
 <body class="show-page pool-page" id="top">
   <!-- PIN GATE — the page stays hidden until the code is entered (remembered on this device for 30 days) -->
@@ -115,6 +145,66 @@
           </div>
 
 
+        </div>
+      </div>
+
+
+      <!-- ===== ADD TO SITE — publishes straight to the live site (site-add.js) ===== -->
+      <div class="lm-group" id="addSite">
+        <span class="panel-label">[ ADD TO SITE ]</span>
+
+        <div class="lm-card as-gh" id="asGh">
+          <span class="lm-label">GitHub connection — <span id="asGhState">Checking…</span></span>
+          <div id="asGhForm" hidden>
+            <p class="as-help">One time per device. Make a token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>: Repository access → <b>Only select repositories → cn.music-production</b>; Permissions → <b>Contents: Read and write</b>; Expiration up to a year. Paste it here. It stays in this browser only.</p>
+            <div class="as-row">
+              <input class="lm-input" id="asGhIn" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />
+              <button class="pool-btn" id="asGhSave" type="button"><span>Connect</span></button>
+            </div>
+          </div>
+          <div id="asGhOut" hidden><button class="as-link" id="asGhOff" type="button">Disconnect this device</button></div>
+        </div>
+
+        <div class="lm-grid">
+          <!-- FILM -->
+          <div class="lm-card">
+            <span class="lm-num">+ FILM</span>
+            <span class="lm-name">New film</span>
+            <p>Paste the <b>YouTube</b> link, name it, pick where it sits in the reel. Its grid photos follow a few minutes later from the Mac.</p>
+            <label class="lm-field"><span class="lm-label">YouTube link</span>
+              <input class="lm-input" id="afUrl" type="text" placeholder="https://youtu.be/…" autocomplete="off" spellcheck="false" /></label>
+            <div class="pool-status as-status" id="afStatus"></div>
+            <label class="lm-field"><span class="lm-label">Film name</span>
+              <input class="lm-input" id="afTitle" type="text" placeholder="e.g. wonderbar" dir="auto" autocomplete="off" /></label>
+            <label class="lm-field"><span class="lm-label">Artist</span>
+              <input class="lm-input" id="afArtist" type="text" placeholder="e.g. shae" dir="auto" autocomplete="off" /></label>
+            <label class="lm-field"><span class="lm-label">Place in the reel</span>
+              <select class="lm-input" id="afPos"><option value="0">1 — first</option></select></label>
+            <div class="pool-actions"><button class="pool-btn primary" id="afPub" type="button" disabled><span>Add film to site</span></button></div>
+            <div class="pool-status as-status" id="afOut" hidden></div>
+            <div class="pool-status as-status" id="afFrames"></div>
+          </div>
+
+          <!-- CONCERT -->
+          <div class="lm-card">
+            <span class="lm-num">+ PHOTOS</span>
+            <span class="lm-name">New concert</span>
+            <p>Paste a <b>Drive folder</b> of finished photos (shared “Anyone with the link”). They're resized here and get their own gallery in STILLS.</p>
+            <label class="lm-field"><span class="lm-label">Drive folder link</span>
+              <input class="lm-input" id="acUrl" type="text" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" spellcheck="false" /></label>
+            <div class="pool-status as-status" id="acStatus"></div>
+            <div class="as-thumbs" id="acThumbs"></div>
+            <label class="lm-field"><span class="lm-label">Artist</span>
+              <input class="lm-input" id="acArtist" type="text" placeholder="e.g. אנה זק" dir="auto" autocomplete="off" /></label>
+            <label class="lm-field"><span class="lm-label">Venue</span>
+              <input class="lm-input" id="acVenue" type="text" placeholder="e.g. בארבי" dir="auto" autocomplete="off" /></label>
+            <label class="lm-field"><span class="lm-label">Month</span>
+              <input class="lm-input" id="acDate" type="month" /></label>
+            <label class="lm-field"><span class="lm-label">Place in STILLS</span>
+              <select class="lm-input" id="acPos"><option value="0">1 — first</option></select></label>
+            <div class="pool-actions"><button class="pool-btn primary" id="acPub" type="button" disabled><span>Add concert to site</span></button></div>
+            <div class="pool-status as-status" id="acOut" hidden></div>
+          </div>
         </div>
       </div>
 
@@ -286,6 +376,7 @@
   </script>
   <script src="fx.js?v=173"></script>
   <script src="media-config.js?v=94"></script>
+  <script src="site-add.js?v=1" defer></script>
   <script>
   (function () {
     "use strict";
